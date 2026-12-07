@@ -1,0 +1,25 @@
+{
+  "name": "nexus-a2a-agentic-web",
+  "version": "1.0.0",
+  "description": "NexusA2A — Open Agentic Web Discovery (.well-known/agent.json), Verifiable Ed25519 Handoff Ledger & Google Gemini Multi-Agent Mesh",
+  "type": "module",
+  "main": "src/server.mjs",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test tests/nexus.test.mjs"
+  },
+  "keywords": [
+    "agentic-web",
+    "a2a",
+    "well-known-agent",
+    "ed25519",
+    "verifiable-handoff",
+    "google-gemini",
+    "multi-agent-mesh"
+  ],
+  "author": "NexusA2A Open Source Contributors",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

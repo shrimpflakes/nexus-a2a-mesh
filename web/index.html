@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusA2A — Open Agentic Web Discovery, Verifiable Handoff &amp; Gemini Mesh</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-glyph">N</div>
+      <div>
+        <h1>NexusA2A <span class="sub-pill">google-a2a/1.0 · .well-known/agent.json</span></h1>
+        <p class="subtitle">Open Agentic Web Discovery, Ed25519 Verifiable Handoff Ledger &amp; Google Gemini Multi-Agent Mesh</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="engineBadge" class="status-chip chip-blue">Engine: Initializing...</span>
+      <span id="ledgerBadge" class="status-chip chip-green">ED25519 CHAIN VERIFIED</span>
+      <button id="btnRunMesh" class="btn btn-primary">Run A2A Mesh</button>
+      <button id="btnTamper" class="btn btn-danger">Simulate Tamper Attack</button>
+      <button id="btnResetVerify" class="btn btn-ghost">Re-Verify Clean Chain</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Scenarios & Telemetry -->
+    <section class="panel col-left">
+      <div class="panel-header">
+        <h2>1. Cross-Domain Mission Scenarios</h2>
+        <span class="tag">3 Presets + Custom</span>
+      </div>
+      <div id="scenarioList" class="scenario-list"></div>
+
+      <div class="custom-box">
+        <label for="customIntent">Custom Mission Intent (Gemini / Deterministic Router)</label>
+        <textarea id="customIntent" rows="2" placeholder="Optional: Enter custom cross-org agentic task..."></textarea>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="m-label">End-to-End Latency</span>
+          <strong id="mLatency">-- ms</strong>
+        </div>
+        <div class="metric-card">
+          <span class="m-label">Mean Confidence</span>
+          <strong id="mConfidence">--%</strong>
+        </div>
+        <div class="metric-card">
+          <span class="m-label">Mesh Token Cost</span>
+          <strong id="mCost">$0.0000</strong>
+        </div>
+        <div class="metric-card">
+          <span class="m-label">Merkle Chain Tip</span>
+          <strong id="mMerkle" class="mono">--</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center Column: Live A2A Topology SVG & Gemini Reasoning Trace -->
+    <section class="panel col-center" id="centerPanel">
+      <div class="panel-header">
+        <h2>2. Live A2A Handshake Topology &amp; Packet Flow</h2>
+        <span id="activeScenarioTag" class="tag">Active Mesh</span>
+      </div>
+      <div class="topology-wrap">
+        <svg id="meshSvg" viewBox="0 0 620 250" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="panel-header sub-header">
+        <h2>Google Gemini Multi-Hop Reasoning &amp; Handoff Trace</h2>
+        <span class="tag" id="hopCountTag">4 Federated Agents</span>
+      </div>
+      <div id="traceList" class="trace-list"></div>
+    </section>
+
+    <!-- Right Column: .well-known/agent.json & Ed25519 Verifiable Ledger -->
+    <section class="panel col-right" id="rightPanel">
+      <div class="panel-header">
+        <div class="tab-bar">
+          <button id="tabLedger" class="tab-btn active">3. Ed25519 Handoff Ledger</button>
+          <button id="tabAgentCard" class="tab-btn">.well-known/agent.json</button>
+        </div>
+        <span id="verifySeal" class="seal-ok">4/4 SIGS VALID</span>
+      </div>
+
+      <div id="tamperBanner" class="tamper-banner hidden"></div>
+
+      <div id="ledgerView" class="right-scroll">
+        <div id="receiptList" class="receipt-list"></div>
+      </div>
+
+      <div id="agentCardView" class="right-scroll hidden">
+        <div class="agent-selector" id="agentCardSelector"></div>
+        <pre id="agentCardJson" class="code-viewer"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

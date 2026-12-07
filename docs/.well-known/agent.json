@@ -1,0 +1,70 @@
+{
+  "protocolVersion": "google-a2a/1.0-open-agentic-web",
+  "id": "nexus-a2a-coordinator",
+  "name": "NexusA2A Mesh Coordinator",
+  "description": "Open Agentic Web Discovery Gateway, Verifiable Ed25519 Handoff Ledger & Google Gemini Multi-Hop Orchestrator.",
+  "url": "https://nexus-a2a.agentic-web.org",
+  "wellKnownUrl": "https://nexus-a2a.agentic-web.org/.well-known/agent.json",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "NexusA2A Open Source Project",
+    "url": "https://nexus-a2a.agentic-web.org"
+  },
+  "capabilities": {
+    "streaming": true,
+    "verifiableReceipts": true,
+    "hashChainedLedger": true,
+    "crossOriginDiscovery": true
+  },
+  "authentication": {
+    "schemes": [
+      "Ed25519-Detached-Receipt"
+    ],
+    "publicKeyFingerprint": "ed25519:90fb8530eb497be39308",
+    "publicJwk": {
+      "crv": "Ed25519",
+      "x": "rvbFJFO8B7nOiAoP82x2JmCV4X73aV0PdeKUZ04Lnpk",
+      "kty": "OKP"
+    }
+  },
+  "federatedPeers": [
+    {
+      "id": "research-scout",
+      "name": "Research Scout",
+      "wellKnownUrl": "https://scout.openscience-grid.org/.well-known/agent.json",
+      "localMirrorUrl": "https://nexus-a2a.agentic-web.org/.well-known/agents/research-scout/agent.json"
+    },
+    {
+      "id": "policy-auditor",
+      "name": "Policy Auditor",
+      "wellKnownUrl": "https://auditor.regtech-alliance.net/.well-known/agent.json",
+      "localMirrorUrl": "https://nexus-a2a.agentic-web.org/.well-known/agents/policy-auditor/agent.json"
+    },
+    {
+      "id": "budget-optimizer",
+      "name": "Budget Optimizer",
+      "wellKnownUrl": "https://optimizer.finops-nexus.io/.well-known/agent.json",
+      "localMirrorUrl": "https://nexus-a2a.agentic-web.org/.well-known/agents/budget-optimizer/agent.json"
+    },
+    {
+      "id": "execution-verifier",
+      "name": "Execution Verifier",
+      "wellKnownUrl": "https://verifier.arbiter-trust.dev/.well-known/agent.json",
+      "localMirrorUrl": "https://nexus-a2a.agentic-web.org/.well-known/agents/execution-verifier/agent.json"
+    }
+  ],
+  "skills": [
+    {
+      "id": "a2a-discovery",
+      "name": "Semantic .well-known/agent.json Discovery"
+    },
+    {
+      "id": "gemini-mesh-orchestration",
+      "name": "Google Gemini Multi-Agent Planning & Handoff"
+    },
+    {
+      "id": "ed25519-ledger-audit",
+      "name": "Cryptographic Handoff Receipt Verification"
+    }
+  ]
+}
