@@ -6,7 +6,10 @@ const state = {
   selectedScenarioId: "supply-chain-zero-landfill",
   selectedCardId: "hub",
   currentRun: null,
-  tamperReport: null
+  tamperReport: null,
+  stateVersion: 1,
+  committedHandoffs: [],
+  ready: false
 };
 
 const el = (id) => document.getElementById(id);
@@ -200,16 +203,24 @@ function renderAgentCardInspector() {
 
 let staticBundle = null;
 
-async function runMeshScenario() {
+async function runMeshScenario(overrideScenarioId = null, overrideIntent = null) {
+  if (overrideScenarioId) {
+    state.selectedScenarioId = overrideScenarioId;
+    renderScenarios();
+  }
   state.tamperReport = null;
-  const customIntent = el("customIntent").value.trim();
+  const customIntent = overrideIntent !== null ? String(overrideIntent).trim() : (el("customIntent")?.value.trim() || "");
+  if (overrideIntent !== null && el("customIntent")) {
+    el("customIntent").value = customIntent;
+  }
   if (staticBundle) {
     const base = staticBundle.runsByScenario[state.selectedScenarioId] || staticBundle.latestRun;
     state.currentRun = customIntent
       ? { ...base, customIntent, engineMode: "Static Edge Replay (" + customIntent.slice(0, 28) + ")" }
       : base;
+    state.stateVersion += 1;
     renderRunView(state.currentRun, null);
-    return;
+    return state.currentRun;
   }
   const res = await fetch("/api/mesh/run", {
     method: "POST",
@@ -217,16 +228,19 @@ async function runMeshScenario() {
     body: JSON.stringify({ scenarioId: state.selectedScenarioId, customIntent })
   });
   state.currentRun = await res.json();
+  state.stateVersion += 1;
   renderRunView(state.currentRun, null);
+  return state.currentRun;
 }
 
 async function triggerTamperDemo() {
-  if (!state.currentRun) return;
+  if (!state.currentRun) return null;
   if (staticBundle) {
     state.tamperReport = staticBundle.tamperByScenario[state.selectedScenarioId] || staticBundle.defaultTamper;
+    state.stateVersion += 1;
     switchRightTab("ledger");
     renderRunView(state.currentRun, state.tamperReport);
-    return;
+    return state.tamperReport;
   }
   const res = await fetch("/api/ledger/verify", {
     method: "POST",
@@ -234,55 +248,233 @@ async function triggerTamperDemo() {
     body: JSON.stringify({ receipts: state.currentRun.receipts, tamper: true, targetHopIndex: 2 })
   });
   state.tamperReport = await res.json();
+  state.stateVersion += 1;
   switchRightTab("ledger");
   renderRunView(state.currentRun, state.tamperReport);
+  return state.tamperReport;
 }
 
 function switchRightTab(tab) {
   const isLedger = tab === "ledger";
-  el("tabLedger").classList.toggle("active", isLedger);
-  el("tabAgentCard").classList.toggle("active", !isLedger);
-  el("ledgerView").classList.toggle("hidden", !isLedger);
-  el("agentCardView").classList.toggle("hidden", isLedger && !document.body.classList.contains("ledger-focus-mode"));
+  el("tabLedger")?.classList.toggle("active", isLedger);
+  el("tabAgentCard")?.classList.toggle("active", !isLedger);
+  el("ledgerView")?.classList.toggle("hidden", !isLedger);
+  el("agentCardView")?.classList.toggle("hidden", isLedger && !document.body.classList.contains("ledger-focus-mode"));
+}
+
+const pageApi = {
+  scenarioIds() {
+    return state.scenarios.length
+      ? state.scenarios.map((s) => s.id)
+      : ["supply-chain-zero-landfill", "oss-cve-defense", "emergency-medical-sourcing"];
+  },
+
+  getState() {
+    const run = state.currentRun;
+    const ver = state.tamperReport ? state.tamperReport.verification : run?.verification;
+    return {
+      siteName: "NexusA2A",
+      protocol: "Open Agentic Web + google-a2a/1.0 (.well-known/agent.json) + Ed25519 Hash-Chained Ledger",
+      stateVersion: state.stateVersion,
+      selectedScenarioId: state.selectedScenarioId,
+      scenarios: state.scenarios.map((s) => ({
+        id: s.id,
+        title: s.title,
+        badge: s.badge
+      })),
+      agents: state.agents.map((a) => ({
+        id: a.id,
+        name: a.name,
+        domain: a.domain || a.provider?.organization || "",
+        wellKnownUrl: a.wellKnownUrl || "",
+        capabilities: (a.skills || []).map((sk) => sk.name || sk.id)
+      })),
+      currentRun: run ? {
+        runId: run.runId,
+        scenarioId: state.selectedScenarioId,
+        engineMode: run.engineMode,
+        customIntent: run.customIntent || "",
+        summaryMetrics: run.summaryMetrics,
+        verified: Boolean(ver?.verified),
+        totalReceipts: ver?.totalReceipts ?? run.receipts?.length ?? 0,
+        merkleChainTip: ver?.merkleChainTip || "",
+        hops: (run.trace || []).map((t) => ({
+          hopIndex: t.hopIndex,
+          agentName: t.agentName,
+          agentDomain: t.agentDomain,
+          decision: t.decision,
+          confidence: t.confidence,
+          latencyMs: t.latencyMs
+        }))
+      } : null,
+      tamperActive: Boolean(state.tamperReport),
+      tamperSummary: state.tamperReport ? {
+        attackedReceiptId: state.tamperReport.attackedReceiptId || "hop-2",
+        verified: Boolean(state.tamperReport.verification?.verified)
+      } : null,
+      committedHandoffs: state.committedHandoffs.slice(),
+      unsupported: [
+        "Real financial transfers or on-chain mainnet settlement",
+        "Modifying external agents' private keys or remote .well-known servers",
+        "Issuing real production security patches or medical procurement orders"
+      ]
+    };
+  },
+
+  async selectScenario(scenarioId, customIntent = "") {
+    const valid = state.scenarios.find((s) => s.id === scenarioId);
+    if (!valid) {
+      return {
+        ok: false,
+        field: "scenarioId",
+        reason: `Unknown scenario "${scenarioId}". Choose one of: ${pageApi.scenarioIds().join(", ")}.`
+      };
+    }
+    await runMeshScenario(scenarioId, customIntent);
+    const s = pageApi.getState();
+    return {
+      ok: true,
+      stateVersion: s.stateVersion,
+      selectedScenarioId: s.selectedScenarioId,
+      scenarioTitle: valid.title,
+      runId: s.currentRun?.runId || "",
+      verified: Boolean(s.currentRun?.verified),
+      merkleChainTip: s.currentRun?.merkleChainTip || "",
+      summaryMetrics: s.currentRun?.summaryMetrics || null
+    };
+  },
+
+  async simulateTamperAttack() {
+    if (!state.currentRun) {
+      return { ok: false, reason: "No active mesh run to test. Run a scenario first." };
+    }
+    const report = await triggerTamperDemo();
+    const badHop = report?.verification?.hops?.find((h) => !h.valid);
+    return {
+      ok: true,
+      stateVersion: state.stateVersion,
+      tamperActive: true,
+      verified: false,
+      attackedReceiptId: report?.attackedReceiptId || "hop-2",
+      rejectedIssues: badHop?.issues || ["Ed25519 signature mismatch", "SHA-256 hash chain broken"]
+    };
+  },
+
+  resetCleanChain() {
+    if (!state.currentRun) {
+      return { ok: false, reason: "No active mesh run to verify." };
+    }
+    state.tamperReport = null;
+    state.stateVersion += 1;
+    renderRunView(state.currentRun, null);
+    const ver = state.currentRun.verification;
+    return {
+      ok: true,
+      stateVersion: state.stateVersion,
+      tamperActive: false,
+      verified: Boolean(ver?.verified),
+      totalReceipts: ver?.totalReceipts ?? 0,
+      merkleChainTip: ver?.merkleChainTip || ""
+    };
+  },
+
+  checkCommitHandoff(args = {}) {
+    const name = typeof args.operatorName === "string" ? args.operatorName.trim() : "";
+    if (!name) {
+      return { ok: false, field: "operatorName", reason: "Please provide an operator name before anchoring a handoff receipt." };
+    }
+    if (!state.currentRun) {
+      return { ok: false, reason: "There is no active mesh run to anchor." };
+    }
+    if (args.expectedVersion !== undefined && args.expectedVersion !== state.stateVersion) {
+      return {
+        ok: false,
+        field: "expectedVersion",
+        reason: `Mesh state changed (expected version ${args.expectedVersion}, current is ${state.stateVersion}). Read the latest mesh state and try again.`
+      };
+    }
+    const sc = state.scenarios.find((s) => s.id === state.selectedScenarioId);
+    const ver = state.tamperReport ? state.tamperReport.verification : state.currentRun.verification;
+    return {
+      ok: true,
+      operatorName: name,
+      note: typeof args.note === "string" ? args.note.trim() : "",
+      scenarioId: state.selectedScenarioId,
+      scenarioTitle: sc?.title || state.selectedScenarioId,
+      runId: state.currentRun.runId,
+      verified: Boolean(ver?.verified),
+      tamperActive: Boolean(state.tamperReport),
+      totalReceipts: ver?.totalReceipts ?? state.currentRun.receipts?.length ?? 0,
+      merkleChainTip: ver?.merkleChainTip || ""
+    };
+  },
+
+  commitVerifiedHandoff(args = {}) {
+    const check = pageApi.checkCommitHandoff(args);
+    if (!check.ok) {
+      return check;
+    }
+    const seq = String(state.committedHandoffs.length + 1).padStart(4, "0");
+    const record = {
+      anchorId: `NX-ANCHOR-${seq}`,
+      runId: check.runId,
+      scenarioId: check.scenarioId,
+      scenarioTitle: check.scenarioTitle,
+      operatorName: check.operatorName,
+      note: check.note,
+      merkleChainTip: check.merkleChainTip,
+      totalReceipts: check.totalReceipts,
+      committedAt: new Date().toISOString()
+    };
+    state.committedHandoffs.push(record);
+    state.stateVersion += 1;
+    const badge = el("ledgerBadge");
+    if (badge) {
+      badge.className = "status-chip chip-green";
+      badge.textContent = `ANCHORED ${record.anchorId} (${record.totalReceipts}/${record.totalReceipts})`;
+    }
+    return {
+      ok: true,
+      stateVersion: state.stateVersion,
+      ...record
+    };
+  }
+};
+
+export class App {
+  static page = pageApi;
 }
 
 async function bootstrap() {
-  let data;
-  try {
-    const res = await fetch("/api/agents");
-    if (!res.ok) throw new Error("static");
-    data = await res.json();
-  } catch {
-    const sRes = await fetch("./static-snapshot.json");
-    staticBundle = await sRes.json();
-    data = staticBundle;
-  }
+  const sRes = await fetch(new URL("./static-snapshot.json", import.meta.url));
+  staticBundle = await sRes.json();
+  const data = staticBundle;
   state.hubCard = data.hubCard;
   state.agents = data.agents;
   state.scenarios = data.scenarios;
   state.currentRun = data.latestRun;
+  state.ready = true;
 
   renderScenarios();
   renderAgentCardInspector();
   renderRunView(state.currentRun, null);
 
-  el("btnRunMesh").addEventListener("click", runMeshScenario);
-  el("btnTamper").addEventListener("click", triggerTamperDemo);
-  el("btnResetVerify").addEventListener("click", () => {
-    state.tamperReport = null;
-    renderRunView(state.currentRun, null);
-  });
-  el("tabLedger").addEventListener("click", () => switchRightTab("ledger"));
-  el("tabAgentCard").addEventListener("click", () => switchRightTab("card"));
+  el("btnRunMesh")?.addEventListener("click", () => runMeshScenario());
+  el("btnTamper")?.addEventListener("click", () => triggerTamperDemo());
+  el("btnResetVerify")?.addEventListener("click", () => pageApi.resetCleanChain());
+  el("tabLedger")?.addEventListener("click", () => switchRightTab("ledger"));
+  el("tabAgentCard")?.addEventListener("click", () => switchRightTab("card"));
 
   const params = new URLSearchParams(window.location.search);
   if (params.get("view") === "ledger") {
     document.body.classList.add("ledger-focus-mode");
-    el("agentCardView").classList.add("split-visible");
+    el("agentCardView")?.classList.add("split-visible");
     state.selectedCardId = "policy-auditor";
     renderAgentCardInspector();
     await triggerTamperDemo();
   }
 }
 
-bootstrap();
+if (typeof window !== "undefined") {
+  bootstrap();
+}

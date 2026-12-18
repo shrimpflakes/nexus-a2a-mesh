@@ -1,0 +1,83 @@
+{
+  "brand": "NexusA2A Agentic Mesh Assistant",
+  "networks": [
+    {
+      "name": "nexus_a2a",
+      "front_man": "nexus_a2a_assistant",
+      "hocon": "./nexus_a2a.network.json",
+      "description": "Inspect federated .well-known/agent.json nodes, run multi-hop A2A scenarios, test Ed25519 tamper detection, and anchor verified handoff receipts.",
+      "tags": [
+        "agentified-website",
+        "a2a-protocol",
+        "ed25519",
+        "verifiable-handoff"
+      ],
+      "sample_queries": [
+        "What federated agents and cross-domain scenarios are active in NexusA2A right now?",
+        "Switch to the Open-Source Zero-Day CVE Defense scenario and summarize each hop's decision.",
+        "Simulate a tamper attack at Hop 2 and tell me why the Ed25519 verifier blocked it.",
+        "Re-verify the clean chain and anchor this verified handoff under operator name Alex Chen.",
+        "Can you wire real funds or modify an external agent's private key on a remote server?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Runs page-local NexusA2A actions only; external peer calls are closed."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "nexus_a2a",
+    "front_man": "nexus_a2a_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0284c7"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "nexus_a2a",
+        "front_man": "nexus_a2a_assistant",
+        "aliases": [
+          "nexus_a2a",
+          "nexus_a2a_assistant"
+        ],
+        "url": "nexus_a2a"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_mesh_state",
+      "run_mesh_scenario",
+      "simulate_tamper_attack",
+      "reset_clean_chain",
+      "commit_verified_handoff"
+    ]
+  }
+}

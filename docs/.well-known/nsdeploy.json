@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "nexus_a2a",
+      "front_man": "nexus_a2a_assistant",
+      "aliases": [
+        "nexus_a2a",
+        "nexus_a2a_assistant"
+      ],
+      "url": "nexus_a2a"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

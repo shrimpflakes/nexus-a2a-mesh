@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "nexus_a2a"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

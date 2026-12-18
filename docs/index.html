@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NexusA2A — Open Agentic Web Discovery, Verifiable Handoff &amp; Gemini Mesh</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="agent-manifest" href="./agent-manifest.json" />
 </head>
 <body>
   <header class="topbar">
@@ -97,6 +98,24 @@
     </section>
   </main>
 
-  <script type="module" src="/app.js"></script>
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <div class="assistant-shell">
+      <h2 id="assistant-heading">Ask NexusA2A (Open Agentic Web Runtime)</h2>
+      <p>Inspect federated <code>.well-known/agent.json</code> nodes, switch cross-domain scenarios, test Ed25519 tamper interception, and anchor verified handoff receipts directly in your browser using your own LLM key.</p>
+      <p class="assistant-note">Your messages and this page's data go only to the LLM provider you choose in the settings below. You confirm anything irreversible before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the workbench directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./site.js"></script>
 </body>
 </html>
